@@ -1,0 +1,11 @@
+#namespace libc;
+
+extern "c" {
+    fn printf(fmt: cstring, args: #c_varargs): int;
+
+    fn fopen(filename, mode: cstring): ^opaque;
+    fn fclose(stream: ^opaque);
+
+    fn fgets(str: [^]u8, n: int, stream: ^opaque): cstring;
+    fn atoi(s: [^]u8): int;
+}

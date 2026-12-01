@@ -1,0 +1,40 @@
+#import "libc"
+
+fn most_common(arr: [1000]int): int {
+    count := 0;
+    idx := -1;
+    for const i in 0 ..< arr.len {
+        if arr[i] > count {
+            count = arr[i];
+            idx = s32(i);
+        }
+    }
+
+    return idx;
+}
+
+fn main() {
+    file := libc::fopen("data.txt", "r");
+    if file == null {
+        panic!("Could not open data.txt for reading!");
+    }
+    defer libc::fclose(file);
+
+    mut line: [5]u8;
+    mut counts: [1000]int;
+    until libc::fgets(line.data, int(line.len), file) == null {
+        n ::= libc::atoi(line.data);
+        counts[n]++;
+    }
+
+    most_common_1 ::= most_common(counts);
+    counts[most_common_1] = 0;
+
+    most_common_2 ::= most_common(counts);
+    counts[most_common_2] = 0;
+
+    most_common_3 ::= most_common(counts);
+
+    answer ::= most_common_1 * most_common_2 * most_common_3;
+    libc::printf("%d\n", answer);
+}
