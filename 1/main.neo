@@ -1,66 +1,60 @@
 #import "libc"
-#import <math>
 
-fn main() {
-    file := libc::fopen("data.txt", "r");
-    if file == null {
-        panic!("Could not open data.txt for reading!");
-    }
+fn main(): void! {
+    file := try open_file("data.txt");
     defer libc::fclose(file);
 
     mut line: [5]u8;
     mut counts: [1000]int;
     until libc::fgets(line.data, int(line.len), file) == null {
-        n ::= libc::atoi(line.data);
-        counts[n]++;
+        counts[libc::atoi(line.data)]++;
     }
 
-    most_common_1 ::= most_common(counts);
-    counts[most_common_1] = -1;
+    part_1 ::= get_answer(counts, higher);
+    part_2 ::= get_answer(counts, lower);
 
-    most_common_2 ::= most_common(counts);
-    counts[most_common_2] = -1;
-
-    most_common_3 ::= most_common(counts);
-
-    answer := most_common_1 * most_common_2 * most_common_3;
-    libc::printf("Most: %d\n", answer);
-
-    least_common_1 ::= least_common(counts);
-    counts[least_common_1] = math::S32_MAX;
-
-    least_common_2 ::= least_common(counts);
-    counts[least_common_2] = math::S32_MAX;
-
-    least_common_3 ::= least_common(counts);
-
-    answer = least_common_1 * least_common_2 * least_common_3;
-    libc::printf("Least: %d\n", answer);
+    libc::printf("Part 1: %d\n", part_1);
+    libc::printf("Part 2: %d\n", part_2);
 }
 
-fn most_common(arr: [1000]int): int {
-    count := 0;
-    idx := -1;
-    for const i in 0 ..< arr.len {
-        if arr[i] > count {
-            count = arr[i];
-            idx = s32(i);
-        }
+typedef Entry struct { id, count: int; }
+
+fn open_file(filename: string): ^opaque! {
+    file := libc::fopen(filename, "r");
+    if file == null {
+        libc::printf("Could not open '%s' for reading!\n", filename);
+        return error{};
     }
 
-    return idx;
+    return file;
 }
 
-fn least_common(arr: [1000]int): int {
-    count := math::S32_MAX;
-    idx := -1;
+fn higher(a, b: int): bool {
+    return a > b;
+}
+
+fn lower(a, b: int): bool {
+    return a < b;
+}
+
+fn get_answer(arr: [..]int, cmp: fn(int, int): bool): int {
+    mut entries: [3]Entry;
+    found := 0;
+
     for const i in 0 ..< arr.len {
         const n = arr[i];
-        if n > 0 && n < count {
-            count = n;
-            idx = s32(i);
+        if n == 0: continue;
+        if found == 3 && !cmp(n, entries[2].count): continue;
+
+        idx := found < 3 ? found : 2;
+        if found < 3: ++found;
+        while idx > 0 && cmp(n, entries[idx - 1].count) {
+            entries[idx] = entries[idx - 1];
+            --idx;
         }
+
+        entries[idx] = Entry{id: s32(i), count: n};
     }
 
-    return idx;
+    return entries[0].id * entries[1].id * entries[2].id;
 }
