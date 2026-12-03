@@ -4,22 +4,40 @@ fn main(): void! {
     file := try open_file("data.txt");
     defer libc::fclose(file);
 
-    mut program: [1000]u8;
+    mut input: [1000]u8;
+    libc::fgets(input.data, int(input.len), file);
+    program := input[..<line_len(input)];
+
+    libc::printf("Part 1: %d\n", part_one(program));
+    libc::printf("Part 2: %d\n", part_two(program));
+}
+
+fn line_len(input: [..]u8): int {
+    for i := 0; i < int(input.len); ++i {
+        if input[i] == '\n' || input[i] == 0: return i;
+    }
+    return int(input.len);
+}
+
+fn index_of(c: u8, max: bool = false): int! {
+    when c {
+        'r': return max ? 6 : 0;
+        'o': return 1;
+        'y': return 2;
+        'g': return 3;
+        'b': return 4;
+        'v': return 5;
+        else: return error{};
+    }
+}
+
+fn part_one(program: [..]u8): int {
     total := 0;
     current := 0;
     next := 0;
-    libc::fgets(program.data, int(program.len), file);
 
     for const c in program {
-        when c {
-            'r': next = 0;
-            'o': next = 1;
-            'y': next = 2;
-            'g': next = 3;
-            'b': next = 4;
-            'v': next = 5;
-            else: break;
-        }
+        next = index_of(c) => [_] { break; };
 
         if current == next {
             total += 6;
@@ -38,7 +56,33 @@ fn main(): void! {
         total += dist;
     }
 
-    libc::printf("Dist: %d\n", total);
+    return total;
+}
+
+fn swap(mut a, b: ^u8) {
+    tmp ::= a^;
+    a^ = b^;
+    b^ = tmp;
+}
+
+fn part_two(program: [..]u8): int {
+    outer:
+    for i := 0; i < int(program.len) - 1; ++i {
+        swapped := false;
+
+        for j := 0; j < int(program.len) - i - 1; ++j {
+            a := index_of(program[j], true) => [_] { break outer; };
+            b := index_of(program[j + 1], true) => [_] { break outer; };
+            if a < b {
+                swap(&program[j], &program[j + 1]);
+                swapped = true;
+            }
+        }
+
+        if !swapped: break;
+    }
+
+    return part_one(program);
 }
 
 fn open_file(filename: string): ^opaque! {
