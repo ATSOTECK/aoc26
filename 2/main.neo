@@ -1,0 +1,52 @@
+#import "libc"
+
+fn main(): void! {
+    file := try open_file("data.txt");
+    defer libc::fclose(file);
+
+    mut program: [1000]u8;
+    total := 0;
+    current := 0;
+    next := 0;
+    libc::fgets(program.data, int(program.len), file);
+
+    for const c in program {
+        when c {
+            'r': next = 0;
+            'o': next = 1;
+            'y': next = 2;
+            'g': next = 3;
+            'b': next = 4;
+            'v': next = 5;
+            else: break;
+        }
+
+        if current == next {
+            total += 6;
+            continue;
+        }
+
+        dist := 0;
+        while next != current {
+            if ++current > 5 {
+                current = 0;
+            }
+
+            dist++;
+        }
+
+        total += dist;
+    }
+
+    libc::printf("Dist: %d\n", total);
+}
+
+fn open_file(filename: string): ^opaque! {
+    file := libc::fopen(filename, "r");
+    if file == null {
+        libc::printf("Could not open '%s' for reading!\n", filename);
+        return error{};
+    }
+
+    return file;
+}
